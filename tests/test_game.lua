@@ -1498,6 +1498,16 @@ do
     check(irlLabel("Purple") == "Pat (in person)", "... and an in-person seat")
     IRL.seats.Purple = nil; IRL.names.Purple = nil; PLAYER_NAMES.Orange = nil
 
+    -- !turn while a bot is mid-move: the bot is stopped (turnForce calls bot/play.lua's botHighlight; CI's luacheck
+    -- caught it being private to that file)
+    startTurn(3)
+    BOT_STATE.hands = BOT_STATE.hands or {}
+    BOT_STATE.hands.Green = {}
+    for k = 1, 6 do BOT_STATE.hands.Green[k] = M.card("2 of Clubs") end
+    BOT_STATE.current = { color = "Green" }
+    local okF, errF = pcall(turnForce, "White")
+    check(okF and BOT_STATE.current == nil and TURN_STATE.seat == 1, "!turn stops a bot mid-move and gives the turn (" .. tostring(errF) .. ")")
+
     -- the chat log: a 7 split in words
     startTurn(1)
     put("White", 1, 'R', 10, 1)

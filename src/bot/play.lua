@@ -147,7 +147,7 @@ end
 ------------------------------------------------------------------------
 -- one bot turn
 ------------------------------------------------------------------------
-local function botHighlight(color, on)
+function botHighlight(color, on)          -- (global: game/turns.lua turnForce uses it too)
     local board = Global.getTable("boards_by_player")[color]
     local pile = Global.getTable("discard_piles")[color]
     if on then
