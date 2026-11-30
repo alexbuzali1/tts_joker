@@ -11,7 +11,7 @@ turns, bots for empty seats, stats, and the host's tools.
 - **[docs/BOT.md](docs/BOT.md)**: how the bot chooses moves, its difficulty levels, and how to tune it.
   - [docs/BOT_STRATEGY.md](docs/BOT_STRATEGY.md): the rules it plays by.
   - [docs/BOT_TUNING_LOG.md](docs/BOT_TUNING_LOG.md): how it got there.
-- **[docs/CHANGES.md](docs/CHANGES.md)**: what changed since "Massive Update 2".
+- **[CHANGELOG.md](CHANGELOG.md)**: what changed, newest first.
 
 ## Layout
 ```

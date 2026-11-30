@@ -1,17 +1,60 @@
-# What changed since "Massive Update 2"
+# Changelog
 
-Everything below was added or changed on top of `main` as of "Massive Update 2". All of it has been played in real
-games, from solo tests to an 8-player game with some players at a real table. The code was then reorganised:
-see the last section, and [ARCHITECTURE.md](ARCHITECTURE.md) for the new layout.
+Newest first. Each update gets a dated section at the top saying what changed, for anyone working on the code.
+How the code is organised: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## For players
+## 2026-11-30: Review fixes
+
+- **`!turn` while a bot is mid-move** no longer crashes and leaves the turn stuck: `botHighlight` was private to
+  `bot/play.lua` but `game/turns.lua` calls it. Found by CI's luacheck; now tested.
+- **Pick-up rules in one place:** `game/marble_moves.lua` `pickUpAllowed` / `pickedUp` hold every rule (other
+  players' cards, easy play's clicks, the off-turn block) and the put-back code. `Global.-1.lua`'s
+  `onPlayerAction` and `onObjectPickedUp` only hand over to them.
+- **`tests/load_bot.lua`** reads the bot files and their order from `src/Global.-1.lua`, so a new bot file can't be
+  missed by the bot tests.
+- **This changelog** replaces `docs/CHANGES.md`.
+
+## 2026-11-18: Settings menu, how to play, turn timer, names and colours
+
+- **Settings menu:** a gear at the top right (host only) for bot level, animation speed, hybrid mode, what new
+  players start with (easy play, click to play) and the turn timer. Saved with the game.
+- **How to play:** a **?** button for everyone, with pages on easy play, click to play and the hover numbers. Room for
+  screenshots (`assets/tutorial/`).
+- **Turn timer:** when a turn starts, the player's screen edge flashes once with a very wide border in their colour,
+  then glows gently; it flashes after 25 s, ticks after 40 s and goes all out after 55 s. Only that player sees it,
+  clicks go through it, and it stops when a card is played.
+- **Your own name:** a name field in the colour picker; used everywhere instead of the Steam name.
+- **`!name <seat> [name]`:** the host names a bot ("Robo (BOT)"), an in-person seat or a person.
+- **`!color <seat> <colour> [solid|see] [plain|pulse|twinkle]`:** the host recolours any seat's marbles (a colour
+  name or `#RRGGBB`).
+- **Hands off:** only the host can pick up a card from another player's hand or play zone.
+- **Chat log:** moves are described by owner and distance ("Blue marble 2 into the finish + Alice's marble 5 (7
+  split 2 + 5)") instead of marble numbers that read like the card played.
+- **Easy play:** click a picked marble again to un-pick it.
+- **Hover numbers:** a marble all the way in shows none (they used to appear on the ring); near its finish, light-blue
+  numbers also show where it lands running past the entrance.
+- **Drawing:** a drawn card stays face down until it's in the hand, then is flipped there (TTS's deal turned it face
+  up on the way, for everyone to see).
+- **TTS's own turn system is off:** the game runs and shows its own turns, so TTS's turn button and marker are gone.
+- **Layout:** the settings gear, the ? and the top-left panel (Pause / Undo / Deal to 6) sit along the top edge,
+  clear of TTS's player list; the turn banner is a little lower.
+- **Click to play:** a card that bounces off the play zone, or a non-host player's card that jumps back into the hand,
+  is put back on the zone.
+- **Bot:** tidying a teammate's finish counts for less than entering its own (playtest flag); once the next player
+  has nothing left in start, a forward marble guarding another enemy's exit earns a small bonus. A flag waiting in
+  the save no longer collects later bot moves.
+
+## 2026-11-15: Bots, turn system, stats, easy play, hybrid games, code reorganisation
+
+Added on top of `main` as of "Massive Update 2". All of it was played in real games, from solo tests to an
+8-player game with some players at a real table.
 
 ### Bots
 - **Empty seats are played by bots.** They get real cards (hidden off the table), play them face up on their own
   play zone, and move their marbles with an animation. Bots only make legal moves. A bot is named after its marble
   colour, e.g. "BOT (Blue)".
 - **Difficulty 1–10.** Level 9 is the default and the one tuned in playtests. Level 10 is an experimental engine.
-  The bot's rules come from about 80 playtest reports; see [BOT.md](BOT.md) and [BOT_STRATEGY.md](BOT_STRATEGY.md).
+  The bot's rules come from about 80 playtest reports; see [BOT.md](docs/BOT.md) and [BOT_STRATEGY.md](docs/BOT_STRATEGY.md).
 - **Seat changes mid-game:**
   - someone sitting down in a bot's seat takes it over, with its cards;
   - `!botseat` hands an empty seat to a bot;
@@ -69,7 +112,7 @@ see the last section, and [ARCHITECTURE.md](ARCHITECTURE.md) for the new layout.
 - **Pause / Resume** (anyone): holds the game before the next turn.
 - **Hidden chat commands** (`!help`): bot settings, seat changes, failsafes for a game in a bad state (`!turn`,
   `!next`, `!pause`, `!resync`; the resync also runs after any reconnect), and testing helpers (`!give <card>`,
-  `!hands`, `!dev`). See [HOST_COMMANDS.md](HOST_COMMANDS.md).
+  `!hands`, `!dev`). See [HOST_COMMANDS.md](docs/HOST_COMMANDS.md).
 - **Hybrid mode** (`!hybrid on`): for a game where some players sit at a real board.
   - Empty seats are played in person: the host picks the card they played on a card bar and copies their move with
     easy play.
@@ -84,49 +127,17 @@ see the last section, and [ARCHITECTURE.md](ARCHITECTURE.md) for the new layout.
 - **Reloads:** a game in progress survives a reload. Stats, bot settings, marble styles and in-person seats are
   saved.
 
-## Added after the pull request was opened (2026-11-17 and 18)
-
-- **Settings menu:** a gear at the top right (host only) for bot level, animation speed, hybrid mode, what new
-  players start with (easy play, click to play) and the turn timer. Saved with the game.
-- **How to play:** a **?** button for everyone, with pages on easy play, click to play and the hover numbers. Room for
-  screenshots (`assets/tutorial/`).
-- **Turn timer:** when a turn starts, the player's screen edge flashes once with a very wide border in their colour,
-  then glows gently; it flashes after 25 s, ticks after 40 s and goes all out after 55 s. Only that player sees it,
-  clicks go through it, and it stops when a card is played.
-- **Your own name:** a name field in the colour picker; used everywhere instead of the Steam name.
-- **`!name <seat> [name]`:** the host names a bot ("Robo (BOT)"), an in-person seat or a person.
-- **`!color <seat> <colour> [solid|see] [plain|pulse|twinkle]`:** the host recolours any seat's marbles (a colour
-  name or `#RRGGBB`).
-- **Hands off:** only the host can pick up a card from another player's hand or play zone.
-- **Chat log:** moves are described by owner and distance ("Blue marble 2 into the finish + Alice's marble 5 (7
-  split 2 + 5)") instead of marble numbers that read like the card played.
-- **Easy play:** click a picked marble again to un-pick it.
-- **Hover numbers:** a marble all the way in shows none (they used to appear on the ring); near its finish, light-blue
-  numbers also show where it lands running past the entrance.
-- **Drawing:** a drawn card stays face down until it's in the hand, then is flipped there (TTS's deal turned it face
-  up on the way, for everyone to see).
-- **TTS's own turn system is off:** the game runs and shows its own turns, so TTS's turn button and marker are gone.
-- **Layout:** the settings gear, the ? and the top-left panel (Pause / Undo / Deal to 6) sit along the top edge,
-  clear of TTS's player list; the turn banner is a little lower.
-- **Click to play:** a card that bounces off the play zone, or a non-host player's card that jumps back into the hand,
-  is put back on the zone.
-- **Bot:** tidying a teammate's finish counts for less than entering its own (playtest flag); once the next player
-  has nothing left in start, a forward marble guarding another enemy's exit earns a small bonus. A flag waiting in
-  the save no longer collects later bot moves.
-
-## For developers
-
 ### Layout
 `src/` is organised by area: `bot/`, `game/`, `play/`, `ui/` and `host/`, plus the table setup files at the top level
-(your originals, commented). [ARCHITECTURE.md](ARCHITECTURE.md) has the file map, the game flow and the conventions.
+(the originals, commented). [ARCHITECTURE.md](docs/ARCHITECTURE.md) has the file map, the game flow and the conventions.
 
 ### The Global script
 - **`src/Global.-1.lua` is the table of contents:** every module is included in order, and each TTS event handler
   is defined once there and handed to the modules.
-- **No overrides:** an earlier version of these features was pasted onto the end of the scripts and replaced your
-  functions. Now each function exists once, where it belongs.
+- **No overrides:** an earlier version of these features was pasted onto the end of the scripts and replaced the
+  original functions. Now each function exists once, where it belongs.
 
-### Your files
+### The table setup files
 - **`marbles.lua`:** spawning and position queries. The collision and bonk rules moved to `game/bonks.lua`.
 - **`hover_numbers.lua`:** spawning only. Placing the numbers moved to `game/hover.lua`.
 - **`setup.lua`:** the current Start Game flow (bots, stats reset, the turn cycle). It opens the colour pickers in

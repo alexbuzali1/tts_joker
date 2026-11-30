@@ -118,59 +118,15 @@ end
 ------------------------------------------------------------------------
 -- cards and marbles being picked up and dropped
 ------------------------------------------------------------------------
--- Before TTS picks anything up. Returning false cancels the pick-up.
+-- Before TTS picks anything up. Returning false cancels the pick-up (game/marble_moves.lua decides).
 function onPlayerAction(player, action, targets)
     if not (player and Player.Action and action == Player.Action.PickUp) then return true end
-    -- click to play: remember where a card in the hand was picked up, so a click can be told from a drag
-    for _, o in ipairs(targets or {}) do
-        if o and (o.tag == "Card" or o.tag == "Deck") then
-            local ok, why = pcall(cardTouchBlocked, player.color, o)          -- other players' cards (cards_played.lua)
-            if ok and why then broadcastToColor(why .. " - hands off!", player.color, { 1, 0.8, 0.3 }); return false end
-            if o.tag == "Card" then pcall(easyCardLifted, player.color, o) end
-        end
-    end
-    if actionTargetsMarble(targets) then
-        -- easy play: clicking a glowing marble (or spot) chooses it instead of picking it up
-        local ok, used = pcall(easyOnPickUp, player, targets)
-        if ok and used then return false end
-        -- off your turn you can't move marbles (game/marble_moves.lua)
-        if turnMarbleMoveBlocked(player.color) then
-            broadcastToColor("Not your turn - you can't move marbles right now (hover them to see distances)", player.color, { 1, 0.8, 0.3 })
-            return false
-        end
-    end
-    return true
+    return pickUpAllowed(player.color, targets)
 end
 
--- After TTS picked something up. The checks repeat onPlayerAction's, for older TTS versions that don't send it:
--- an easy-play click or an off-turn marble is dropped straight back.
+-- After TTS picked something up (older TTS versions only send this one): the same rules, and what a pick-up records.
 function onObjectPickedUp(player_color, obj)
-    local easyClick = (obj.tag == "Checker" and EASY.session and (EASY.session.ctrl or EASY.session.color) == player_color)
-                      or easyIsMarker(obj)
-    if easyClick then
-        local ok, used = pcall(easyOnPickUp, { color = player_color }, { obj })
-        if ok and used then
-            pcall(function() obj.drop() end)
-            local origin = obj.getTable("origin_position")
-            if origin then obj.setPositionSmooth({ origin.x, origin.y + 0.5, origin.z }, false, true) end
-            return
-        end
-    end
-    if obj.tag == "Card" then
-        obj.setVar("held_by", player_color)               -- taking a card back off the play zone (cards_played.lua)
-        obj.setVar("last_player_color", player_color)     -- whose card it is when it lands on a play zone
-        pcall(easyCardLifted, player_color, obj)
-    elseif obj.tag == "Checker" then
-        if turnMarbleMoveBlocked(player_color) then
-            pcall(function() obj.drop() end)
-            local origin = obj.getTable("origin_position")
-            if origin then obj.setPositionSmooth({ origin.x, origin.y + 1, origin.z }, false, true) end
-            broadcastToColor("Not your turn - you can't move marbles right now", player_color, { 1, 0.8, 0.3 })
-            return
-        end
-        obj.setVar("picked_up", true)
-        recordMarbleOrigin(obj)                           -- an illegal move puts it back here (game/bonks.lua)
-    end
+    pickedUp(player_color, obj)
 end
 
 function onObjectDrop(player_color, obj)

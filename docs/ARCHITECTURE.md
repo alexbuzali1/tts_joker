@@ -117,7 +117,8 @@ src/
 assets/                  images and sounds the game loads from GitHub (gear, tutorial screenshots, timer ticks)
 tests/                   test suites + a mock of the TTS API (run_all.sh)
 tools/                   push_to_tts.sh, flag server, analysis tools
-docs/                    this file, host commands, the bot's rules and tuning history, change list
+docs/                    this file, host commands, the bot's rules and tuning history
+CHANGELOG.md             what changed, newest first
 ```
 
 ## The board model (bots, stats, easy play, undo)
